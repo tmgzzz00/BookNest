@@ -41,10 +41,10 @@ jobs:
           assert re.fullmatch(r'\d+\.\d+\.\d+', version) and feed['schema'] == 1
           assert os.environ['GH_REPO'] == 'tmgzzz00/BookNest'
           expected = {
-              'org.booknest.reader': ('personal', '964378a7dc778b75b7c7b95484b13c336c5abfcb6b52a00cc910f515a2eabe71'),
               'org.booknest.reader.community': ('public', '1a244b66e5e15c2299adc438712f8afc08e1d577efa22b8d8a9e84a9056d4862'),
           }
           assert set(feed['packages']) == set(expected)
+          assert {p.name for p in dist.glob('*.apk')} == {f'BookNest-{version}-public.apk'}, 'Only the public APK can be published'
           sdk = pathlib.Path(os.environ['ANDROID_HOME']) / 'build-tools'
           candidates = sorted(p for p in sdk.glob('*/apksigner') if p.is_file())
           assert candidates, 'Android build tools unavailable'
