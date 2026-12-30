@@ -11,9 +11,9 @@ android {
         applicationId publicEdition ? 'org.booknest.reader.community' : 'org.booknest.reader'
         minSdk 26
         targetSdk 35
-        versionCode 22
-        versionName publicEdition ? '0.1.21-public' : '0.1.21'
-        resValue 'string', 'app_name', publicEdition ? '내 서재 · 공용' : '내 서재'
+        versionCode 23
+        versionName '0.1.22'
+        resValue 'string', 'app_name', '내 서재'
         buildConfigField 'String', 'DEFAULT_CALIBRE_SERVER', groovy.json.JsonOutput.toJson(publicCalibre)
         buildConfigField 'String', 'DEFAULT_KOMGA_SERVER', groovy.json.JsonOutput.toJson(publicKomga)
         testInstrumentationRunner project.hasProperty('shelfTest') ? 'org.booknest.reader.ShelfInstrumentation' : project.hasProperty('publicUiTest') ? 'org.booknest.reader.PublicInstrumentation' : project.hasProperty('komgaTest') ? 'org.booknest.reader.KomgaInstrumentation' : project.hasProperty('ttsTest') ? 'org.booknest.reader.TtsInstrumentation' : 'org.booknest.reader.SmokeInstrumentation'
