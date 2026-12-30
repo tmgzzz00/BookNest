@@ -44,14 +44,14 @@ jobs:
               'org.booknest.reader.community': ('public', '1a244b66e5e15c2299adc438712f8afc08e1d577efa22b8d8a9e84a9056d4862'),
           }
           assert set(feed['packages']) == set(expected)
-          assert {p.name for p in dist.glob('*.apk')} == {f'BookNest-{version}-public.apk'}, 'Only the public APK can be published'
+          assert {p.name for p in dist.glob('*.apk')} == {f'BookNest-{version}.apk'}, 'Only the public APK can be published'
           sdk = pathlib.Path(os.environ['ANDROID_HOME']) / 'build-tools'
           candidates = sorted(p for p in sdk.glob('*/apksigner') if p.is_file())
           assert candidates, 'Android build tools unavailable'
           apksigner = candidates[-1]
           for app_id, (kind, cert) in expected.items():
               item = feed['packages'][app_id]
-              name = f'BookNest-{version}-{kind}.apk'
+              name = f'BookNest-{version}.apk'
               apk = dist / name
               assert item['url'] == f'https://github.com/tmgzzz00/BookNest/releases/download/v{version}/{name}'
               assert apk.stat().st_size == item['size'] and 0 < item['size'] <= 64*1024*1024
@@ -84,7 +84,7 @@ jobs:
           head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
           notes = dist / 'release-notes.md'
           if result.returncode != 0:
-              subprocess.run(['gh', 'release', 'create', tag, '--draft', '--target', head, '--title', f'BookNest {version}', '--notes-file', str(notes)], check=True)
+              subprocess.run(['gh', 'release', 'create', tag, '--draft', '--target', head, '--title', f'내 서재 {version}', '--notes-file', str(notes)], check=True)
           files = sorted(str(p) for p in dist.iterdir() if p.is_file() and p.name != 'release-notes.md')
           subprocess.run(['gh', 'release', 'upload', tag, *files, '--clobber'], check=True)
           subprocess.run(['gh', 'release', 'edit', tag, '--draft=false', '--latest', '--notes-file', str(notes)], check=True)
