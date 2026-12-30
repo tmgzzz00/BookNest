@@ -38,22 +38,25 @@ jobs:
           dist = package / 'dist'
           feed = json.loads((dist / 'update.json').read_text())
           version = feed['version']
+          display_version = feed['displayVersion']
+          assert re.fullmatch(r'\d+\.\d+', display_version)
+          assert version == display_version + '.0'
           assert re.fullmatch(r'\d+\.\d+\.\d+', version) and feed['schema'] == 1
           assert os.environ['GH_REPO'] == 'tmgzzz00/BookNest'
           expected = {
               'org.booknest.reader.community': ('public', '1a244b66e5e15c2299adc438712f8afc08e1d577efa22b8d8a9e84a9056d4862'),
           }
           assert set(feed['packages']) == set(expected)
-          assert {p.name for p in dist.glob('*.apk')} == {f'BookNest-{version}.apk'}, 'Only the public APK can be published'
+          assert {p.name for p in dist.glob('*.apk')} == {f'BookNest-{display_version}.apk'}, 'Only the public APK can be published'
           sdk = pathlib.Path(os.environ['ANDROID_HOME']) / 'build-tools'
           candidates = sorted(p for p in sdk.glob('*/apksigner') if p.is_file())
           assert candidates, 'Android build tools unavailable'
           apksigner = candidates[-1]
           for app_id, (kind, cert) in expected.items():
               item = feed['packages'][app_id]
-              name = f'BookNest-{version}.apk'
+              name = f'BookNest-{display_version}.apk'
               apk = dist / name
-              assert item['url'] == f'https://github.com/tmgzzz00/BookNest/releases/download/v{version}/{name}'
+              assert item['url'] == f'https://github.com/tmgzzz00/BookNest/releases/download/v{display_version}/{name}'
               assert apk.stat().st_size == item['size'] and 0 < item['size'] <= 64*1024*1024
               assert hashlib.sha256(apk.read_bytes()).hexdigest() == item['sha256']
               checked = subprocess.check_output([str(apksigner), 'verify', '--print-certs', str(apk)], text=True)
@@ -64,7 +67,7 @@ jobs:
           for p in source.rglob('*'):
               assert not any(part in forbidden for part in p.relative_to(source).parts)
               assert p.suffix.lower() not in ('.p12', '.jks', '.keystore')
-          tag = 'v' + version
+          tag = 'v' + display_version
           result = subprocess.run(['gh', 'release', 'view', tag], capture_output=True)
           if result.returncode == 0:
               existing = json.loads(subprocess.check_output(['gh', 'release', 'view', tag, '--json', 'isDraft'], text=True))
@@ -84,7 +87,7 @@ jobs:
           head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
           notes = dist / 'release-notes.md'
           if result.returncode != 0:
-              subprocess.run(['gh', 'release', 'create', tag, '--draft', '--target', head, '--title', f'내 서재 {version}', '--notes-file', str(notes)], check=True)
+              subprocess.run(['gh', 'release', 'create', tag, '--draft', '--target', head, '--title', f'BookNest {display_version}', '--notes-file', str(notes)], check=True)
           files = sorted(str(p) for p in dist.iterdir() if p.is_file() and p.name != 'release-notes.md')
           subprocess.run(['gh', 'release', 'upload', tag, *files, '--clobber'], check=True)
           subprocess.run(['gh', 'release', 'edit', tag, '--draft=false', '--latest', '--notes-file', str(notes)], check=True)
