@@ -21,7 +21,7 @@ const server=http.createServer((req,res)=>{
  globalThis.testPage=page;
  await page.exposeFunction('booknestTestSnapshot',async()=> 'data:image/png;base64,'+(await page.locator('#viewer').screenshot({animations:'allow'})).toString('base64'));
  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR:',e.message)});page.on('console',m=>{if(m.type()==='error')console.log('console:',m.text())});
- await page.addInitScript(()=>{localStorage.setItem('booknest:release-notes','0.1.20');});
+ await page.addInitScript(()=>{localStorage.setItem('booknest:release-notes','0.1.21');});
  await page.addInitScript(()=>{
   const books=[{id:1,uuid:'test-epub',title:'느리게 읽는 마음',authors:['예시 작가'],formats:['EPUB'],fingerprints:{EPUB:'a'.repeat(64)}},
    {id:2,uuid:'test-pdf',title:'PDF 렌더링 검증',authors:['BookNest'],formats:['PDF'],fingerprints:{PDF:'a'.repeat(64)}}];

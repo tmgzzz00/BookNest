@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{const file=path.join(root,new URL(req
    const url=new URL(route.request().url());if(url.pathname.startsWith('/komga/')){await route.fulfill({status:200,contentType:'image/png',body:png});return;}
    const response=await route.fetch({url:`http://127.0.0.1:${server.address().port}${url.pathname.replace(/^\/assets\//,'/')}`});await route.fulfill({response});
   });
-  await page.addInitScript(()=>{localStorage.setItem('booknest:release-notes','0.1.20');});
+  await page.addInitScript(()=>{localStorage.setItem('booknest:release-notes','0.1.21');});
  await page.addInitScript(({calibre,komga,last})=>{
    localStorage.setItem('booknest-service',last);
    const book={id:'b1',seriesId:'s1',name:'만화 1권',metadata:{title:'만화 1권'},seriesTitle:'테스트 만화',media:{status:'READY',pagesCount:4,mediaProfile:'DIVINA'},readProgress:{page:2,completed:false,lastModified:'2020-01-01T00:00:00Z'},fileHash:'first'};

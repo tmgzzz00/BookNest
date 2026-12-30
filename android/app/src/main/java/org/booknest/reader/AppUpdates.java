@@ -52,6 +52,7 @@ public final class AppUpdates {
     }
     public JSONObject check()throws Exception{
         candidate=null;JSONObject answer=new JSONObject().put("currentVersion",BuildConfig.VERSION_NAME).put("available",false);
+        if(!"org.booknest.reader.community".equals(activity.getPackageName()))return answer.put("unsupported",true);
         HttpURLConnection c;
         try{c=open(FEED);}catch(FileNotFoundException empty){return answer.put("unpublished",true);}
         JSONObject feed;

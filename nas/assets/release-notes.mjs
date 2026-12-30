@@ -1,4 +1,4 @@
-export const releaseVersion = '0.1.20';
+export const releaseVersion = '0.1.21';
 export const releaseNotesKey = 'booknest:release-notes';
 
 export function showReleaseNotes() {
