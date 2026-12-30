@@ -1,3 +1,4 @@
+export const displayAppVersion=value=>String(value||'').replace(/^(\d+\.\d+)\.0(?:-public)?$/, '$1');
 export function initAppUpdates({rpc,native}){
  if(!native)return;
  const key='booknest:auto-update-check',lastKey='booknest:update-checked-at';
@@ -22,9 +23,9 @@ export function initAppUpdates({rpc,native}){
    if(!info||typeof info.available!=='boolean')throw Error('업데이트 정보를 확인하지 못했어요.');
    try{localStorage.setItem(lastKey,String(Date.now()));}catch{}
    available=info.available;
-   if(available){status.textContent=`${info.currentVersion} → ${info.version} · ${(info.size/1024/1024).toFixed(1)}MB`;$('app-update-notes').textContent=info.notes||'';action.textContent='다운로드 및 설치';action.hidden=false;if(!manual)showWhenIdle();}
+   if(available){status.textContent=`${displayAppVersion(info.currentVersion)} → ${displayAppVersion(info.version)} · ${(info.size/1024/1024).toFixed(1)}MB`;$('app-update-notes').textContent=info.notes||'';action.textContent='다운로드 및 설치';action.hidden=false;if(!manual)showWhenIdle();}
    else if(info.unsupported)status.textContent='이 설치본은 GitHub 업데이트를 지원하지 않습니다.';
-   else status.textContent=info.unpublished?'아직 등록된 업데이트가 없습니다.':`최신 버전입니다. (${info.currentVersion})`;
+   else status.textContent=info.unpublished?'아직 등록된 업데이트가 없습니다.':`최신 버전입니다. (${displayAppVersion(info.currentVersion)})`;
   }catch(e){status.textContent='확인 실패: '+(e.message||String(e));}
   finally{checking=false;retry.disabled=false;}
  }

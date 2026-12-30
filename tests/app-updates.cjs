@@ -9,12 +9,12 @@ const server=http.createServer((req,res)=>{if(req.url==='/app-updates.mjs'){res.
   await page.addInitScript(({enabled,available,last,reading})=>{
    localStorage.setItem('booknest:auto-update-check',enabled?'on':'off');if(last)localStorage.setItem('booknest:update-checked-at',String(last));
    window.calls=[];window.permission=true;window.failDownload=false;window.updateAvailable=available;
-   window.rpc=async op=>{if(reading)document.documentElement.classList.add('comic-reading');calls.push(op);if(op==='updateCheck')return {currentVersion:'0.1.20',available:window.updateAvailable,version:'0.1.21',size:4000000,notes:'새 버전 변경 내용'};if(op==='updateDownload'){if(window.failDownload)throw Error('다운로드 연결 실패');return {ready:true};}if(op==='updateInstall')return {permissionRequired:window.permission,installerOpened:!window.permission};throw Error('Unexpected RPC');};
+   window.rpc=async op=>{if(reading)document.documentElement.classList.add('comic-reading');calls.push(op);if(op==='updateCheck')return {currentVersion:'1.0.0',available:window.updateAvailable,version:'1.1.0',size:4000000,notes:'새 버전 변경 내용'};if(op==='updateDownload'){if(window.failDownload)throw Error('다운로드 연결 실패');return {ready:true};}if(op==='updateInstall')return {permissionRequired:window.permission,installerOpened:!window.permission};throw Error('Unexpected RPC');};
   },{enabled,available,last,reading});
   await page.goto(`http://127.0.0.1:${server.address().port}`);return {page,context};
  }
  const first=await open();await first.page.locator('#app-update-dialog').waitFor({state:'visible'});
- assert.match(await first.page.locator('#app-update-status').innerText(),/0.1.20 → 0.1.21/);
+ assert.match(await first.page.locator('#app-update-status').innerText(),/1.0 → 1.1/);
  assert.deepEqual(await first.page.evaluate(()=>calls),['updateCheck']);
  await first.page.evaluate(()=>window.failDownload=true);await first.page.locator('#app-update-action').click();await first.page.waitForFunction(()=>document.getElementById('app-update-status').textContent.includes('연결 실패'));
  assert.equal(await first.page.evaluate(()=>calls.includes('updateInstall')),false);

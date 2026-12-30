@@ -1,6 +1,6 @@
 {
   "name": "booknest-reader",
-  "version": "0.1.22",
+  "version": "1.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
   "scripts": {

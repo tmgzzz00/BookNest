@@ -7,7 +7,7 @@ const server=http.createServer((req,res)=>{const file=path.join(root,new URL(req
  fs.mkdirSync('work/reader-previews',{recursive:true});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:412,height:915}});
  await context.route('https://appassets.androidplatform.net/**',async route=>{const url=new URL(route.request().url());if(url.pathname.startsWith('/covers/')){await route.fulfill({status:404,body:''});return;}const response=await route.fetch({url:`http://127.0.0.1:${server.address().port}${url.pathname.replace(/^\/assets\//,'/')}`});await route.fulfill({response});});
- await context.addInitScript(()=>{localStorage.setItem('booknest:release-notes','0.1.22');});
+ await context.addInitScript(()=>{localStorage.setItem('booknest:release-notes','1.0.0');});
  await context.addInitScript(()=>{
   const owner=localStorage.getItem('test-owner')||'a'.repeat(64),prefix='native:'+owner+':';
   const books=Array.from({length:240},(_,i)=>({id:i+1,uuid:'book-'+(i+1),title:(i%2===0?'양자 ':'')+'책 '+(i+1),authors:['예시 작가'],formats:['EPUB'],fingerprints:{EPUB:'a'.repeat(64)}}));
