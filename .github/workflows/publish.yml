@@ -1,0 +1,92 @@
+name: Publish signed BookNest release
+on:
+  push:
+    branches: [main]
+    paths: [release-input.zip]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: booknest-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate signed APKs, publish source and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, shutil, subprocess, tempfile, zipfile
+          root = pathlib.Path.cwd()
+          package = pathlib.Path(tempfile.mkdtemp(prefix='booknest-'))
+          with zipfile.ZipFile('release-input.zip') as archive:
+              for entry in archive.infolist():
+                  p = pathlib.PurePosixPath(entry.filename)
+                  if p.is_absolute() or '..' in p.parts or '\\' in entry.filename or not p.parts or p.parts[0] not in ('source', 'dist'):
+                      raise SystemExit('Unsafe release input path')
+                  if entry.file_size > 64*1024*1024:
+                      raise SystemExit('Oversized release input')
+              if sum(e.file_size for e in archive.infolist()) > 200*1024*1024:
+                  raise SystemExit('Oversized release bundle')
+              archive.extractall(package)
+          dist = package / 'dist'
+          feed = json.loads((dist / 'update.json').read_text())
+          version = feed['version']
+          assert re.fullmatch(r'\d+\.\d+\.\d+', version) and feed['schema'] == 1
+          assert os.environ['GH_REPO'] == 'tmgzzz00/BookNest'
+          expected = {
+              'org.booknest.reader': ('personal', '964378a7dc778b75b7c7b95484b13c336c5abfcb6b52a00cc910f515a2eabe71'),
+              'org.booknest.reader.community': ('public', '1a244b66e5e15c2299adc438712f8afc08e1d577efa22b8d8a9e84a9056d4862'),
+          }
+          assert set(feed['packages']) == set(expected)
+          sdk = pathlib.Path(os.environ['ANDROID_HOME']) / 'build-tools'
+          candidates = sorted(p for p in sdk.glob('*/apksigner') if p.is_file())
+          assert candidates, 'Android build tools unavailable'
+          apksigner = candidates[-1]
+          for app_id, (kind, cert) in expected.items():
+              item = feed['packages'][app_id]
+              name = f'BookNest-{version}-{kind}.apk'
+              apk = dist / name
+              assert item['url'] == f'https://github.com/tmgzzz00/BookNest/releases/download/v{version}/{name}'
+              assert apk.stat().st_size == item['size'] and 0 < item['size'] <= 64*1024*1024
+              assert hashlib.sha256(apk.read_bytes()).hexdigest() == item['sha256']
+              checked = subprocess.check_output([str(apksigner), 'verify', '--print-certs', str(apk)], text=True)
+              assert f'certificate SHA-256 digest: {cert}' in checked, 'APK signer changed'
+          # A signed release bundle is prepared locally; no signing keys or NAS defaults enter Actions.
+          source = package / 'source'
+          forbidden = {'.git', '.github', '.gradle', 'node_modules', 'local.properties', 'release-input.zip'}
+          for p in source.rglob('*'):
+              assert not any(part in forbidden for part in p.relative_to(source).parts)
+              assert p.suffix.lower() not in ('.p12', '.jks', '.keystore')
+          tag = 'v' + version
+          result = subprocess.run(['gh', 'release', 'view', tag], capture_output=True)
+          if result.returncode == 0:
+              existing = json.loads(subprocess.check_output(['gh', 'release', 'view', tag, '--json', 'isDraft'], text=True))
+              if not existing['isDraft']:
+                  raise SystemExit('Version already published; increase version before publishing')
+          for p in source.rglob('*'):
+              if p.is_file():
+                  target = root / p.relative_to(source)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copyfile(p, target)
+          subprocess.run(['git', 'config', 'user.name', 'github-actions[bot]'], check=True)
+          subprocess.run(['git', 'config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'], check=True)
+          subprocess.run(['git', 'add', '.'], check=True)
+          if subprocess.run(['git', 'diff', '--cached', '--quiet']).returncode != 0:
+              subprocess.run(['git', 'commit', '-m', f'Publish BookNest {version} source'], check=True)
+              subprocess.run(['git', 'push', 'origin', 'HEAD:main'], check=True)
+          head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          notes = dist / 'release-notes.md'
+          if result.returncode != 0:
+              subprocess.run(['gh', 'release', 'create', tag, '--draft', '--target', head, '--title', f'BookNest {version}', '--notes-file', str(notes)], check=True)
+          files = sorted(str(p) for p in dist.iterdir() if p.is_file() and p.name != 'release-notes.md')
+          subprocess.run(['gh', 'release', 'upload', tag, *files, '--clobber'], check=True)
+          subprocess.run(['gh', 'release', 'edit', tag, '--draft=false', '--latest', '--notes-file', str(notes)], check=True)
+          print(f'Published https://github.com/tmgzzz00/BookNest/releases/tag/{tag}')
+          PY
