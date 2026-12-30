@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+
+def publicEdition = project.findProperty('publicBuild')?.toString() == 'true'
+def publicCalibre = publicEdition ? '' : (project.findProperty('calibreServer') ?: '')
+def publicKomga = publicEdition ? '' : (project.findProperty('komgaServer') ?: '')
+android {
+    namespace 'org.booknest.reader'
+    compileSdk 35
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId publicEdition ? 'org.booknest.reader.community' : 'org.booknest.reader'
+        minSdk 26
+        targetSdk 35
+        versionCode 21
+        versionName publicEdition ? '0.1.20-public' : '0.1.20'
+        resValue 'string', 'app_name', publicEdition ? '내 서재 · 공용' : '내 서재'
+        buildConfigField 'String', 'DEFAULT_CALIBRE_SERVER', groovy.json.JsonOutput.toJson(publicCalibre)
+        buildConfigField 'String', 'DEFAULT_KOMGA_SERVER', groovy.json.JsonOutput.toJson(publicKomga)
+        testInstrumentationRunner project.hasProperty('shelfTest') ? 'org.booknest.reader.ShelfInstrumentation' : project.hasProperty('publicUiTest') ? 'org.booknest.reader.PublicInstrumentation' : project.hasProperty('komgaTest') ? 'org.booknest.reader.KomgaInstrumentation' : project.hasProperty('ttsTest') ? 'org.booknest.reader.TtsInstrumentation' : 'org.booknest.reader.SmokeInstrumentation'
+    }
+    signingConfigs {
+        publicDistribution {
+            if (System.getenv('BOOKNEST_PUBLIC_KEYSTORE')) {
+                storeFile file(System.getenv('BOOKNEST_PUBLIC_KEYSTORE'))
+                storePassword System.getenv('BOOKNEST_PUBLIC_STORE_PASSWORD')
+                keyAlias 'booknest-public'
+                keyPassword System.getenv('BOOKNEST_PUBLIC_KEY_PASSWORD')
+            }
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (publicEdition) signingConfig signingConfigs.publicDistribution
+        }
+    }
+}
+
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

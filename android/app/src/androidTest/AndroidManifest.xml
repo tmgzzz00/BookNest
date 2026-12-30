@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <service android:name="org.booknest.reader.TestSpeechEngine" android:exported="true" android:label="BookNest 테스트 음성">
+      <intent-filter><action android:name="android.intent.action.TTS_SERVICE" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
+      <meta-data android:name="android.speech.tts" android:resource="@xml/test_tts_engine" />
+    </service>
+  </application>
+</manifest>

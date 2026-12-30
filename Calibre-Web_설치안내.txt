@@ -1,0 +1,123 @@
+Calibre-Web + BookNest 연동 확장 설치 안내
+
+0. 준비 사항
+이 ZIP은 Calibre-Web 본체가 아닌 BookNest 연동 확장입니다.
+LinuxServer의 lscr.io/linuxserver/calibre-web 컨테이너를 기준으로 만들었습니다.
+다른 이미지·포크와 모든 Calibre-Web 버전에서의 동작을 보장하지는 않습니다.
+이미 실행 중이면 현재 프로젝트 YAML과 config 폴더를 백업한 뒤 '2번'부터 진행하세요.
+
+1. Calibre-Web이 아직 없다면
+PC의 Calibre에서 만든 전자책 라이브러리 전체(책 폴더와 metadata.db)를 NAS/서버의 books 폴더에 준비합니다.
+EPUB/PDF 몇 개만 임의로 복사한 폴더가 아니라 Calibre 라이브러리가 필요합니다.
+Calibre-Web은 해당 라이브러리를 표시하는 서버입니다.
+
+공식 이미지 안내: https://docs.linuxserver.io/images/docker-calibre-web/
+Calibre: https://calibre-ebook.com/
+
+프로젝트 폴더 예시:
+  calibre/
+    compose.yaml
+    config/
+    books/metadata.db
+    booknest/nas/install.py
+    booknest/nas/custom-cont-init.d/50-booknest.sh
+
+BookNest-Calibre-Web-0.1.17.zip을 booknest 폴더 안에 풀면 nas 폴더가 생깁니다.
+폴더가 booknest/nas/nas처럼 한 겹 더 생기지 않게 확인합니다.
+
+새로 만드는 서버의 compose.yaml 예시:
+
+services:
+  calibre-web:
+    image: lscr.io/linuxserver/calibre-web:latest
+    container_name: calibre-web
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Asia/Seoul
+    volumes:
+      - ./config:/config
+      - ./books:/books
+      - ./booknest/nas:/booknest:ro
+      - ./booknest/nas/custom-cont-init.d:/custom-cont-init.d:ro
+    ports:
+      - "8083:8083"
+    restart: unless-stopped
+
+PUID/PGID는 본인 서버에서 폴더에 접근할 사용자·그룹 ID로 변경합니다.
+위 예시의 상대 경로는 compose.yaml의 프로젝트 폴더 기준입니다.
+시놀로지에서는 필요에 따라 실제 NAS 절대 경로로 바꿔 사용합니다.
+실행 후 Calibre-Web 초기 설정에서 /books/metadata.db가 있는 라이브러리를 연결합니다.
+계정과 읽기/뷰어 권한을 설정하고 브라우저에서 먼저 로그인·책 읽기가 되는지 확인합니다.
+외부 앱 연결에는 본인의 HTTPS 접속 주소를 준비합니다. HTTPS 설정은 서버의 기존 리버스 프록시 방식을 사용하세요.
+
+2. 이미 Calibre-Web을 사용 중이라면
+기존 이미지·포트·PUID/PGID·config/books/tmp 볼륨·네트워크·프록시는 유지합니다.
+BookNest 때문에 이미지를 새 버전으로 업데이트할 필요는 없습니다.
+
+ZIP을 풀어 기존 프로젝트 옆의 booknest/nas 안에 아래 파일이 들어가도록 합니다.
+
+  nas/install.py
+  nas/booknest_sync.py
+  nas/progress_store.py
+  nas/assets/index.html
+  nas/custom-cont-init.d/50-booknest.sh
+
+기존 Calibre-Web 서비스의 volumes 목록에 아래 두 줄만 추가합니다.
+
+  - ./booknest/nas:/booknest:ro
+  - ./booknest/nas/custom-cont-init.d:/custom-cont-init.d:ro
+
+같은 서비스 안의 기존 volumes 항목을 유지하고 그 아래에 추가합니다.
+첨부 nas/compose-additions.yaml은 참고 조각입니다. 기존 YAML 전체를 이 파일로 대체하지 마세요.
+이미 /custom-cont-init.d를 마운트하고 있다면 두 번째 마운트를 중복 추가하지 말고,
+기존 시작 스크립트 폴더에 50-booknest.sh를 함께 넣습니다. /booknest 마운트는 필요합니다.
+
+시작 스크립트에는 실행 권한이 필요합니다. NAS에서 ZIP을 직접 풀면 포함된 실행 권한을 사용합니다.
+PC에서 풀어 올린 뒤 시작 훅이 실행되지 않는 경우 파일 권한과 LF 줄바꿈을 확인합니다.
+SSH로 확인할 경우 본인 프로젝트 경로에서 다음처럼 실행할 수 있습니다.
+  chmod +x ./booknest/nas/custom-cont-init.d/50-booknest.sh
+
+3. 적용 및 확인
+Compose를 수정한 경우 변경된 볼륨이 반영되도록 컨테이너를 재생성해서 시작합니다.
+시놀로지 Container Manager에서는 해당 프로젝트의 변경된 YAML을 적용합니다.
+기존 두 마운트가 이미 있던 설치를 파일만 업데이트했다면 컨테이너 중지→시작으로 적용됩니다.
+직접 Compose를 쓰는 경우 프로젝트 폴더에서 docker compose up -d를 사용합니다.
+
+초기화가 끝나면 컨테이너 로그에서 'BookNest sync installed'를 확인합니다.
+브라우저에서 기존 Calibre-Web 계정으로 로그인하고 다음 주소를 엽니다.
+  https://본인-서버-주소/reader-sync/v1/bootstrap
+서브경로를 사용하는 서버는 해당 서브경로 뒤에 reader-sync/v1/bootstrap을 붙입니다.
+
+정상 응답에는 protocol: 1, extensionVersion: 0.1.17, recentBooks: true 등이 표시됩니다.
+csrf나 로그인 세션 값은 공개 게시글에 올리지 않습니다.
+
+이 확장은 /app/calibre-web/cps/__init__.py의 create_app() 시작 훅을 추가하며
+처음 수정 전 파일을 .py.booknest-original로 남깁니다. 지원하지 않는 함수 구조면 설치를 중단합니다.
+계정·도서 DB는 교체하지 않으며, 별도 booknest-progress.sqlite3를 app.db 옆에 보관합니다.
+일반적인 LinuxServer 구성에서는 config 볼륨 안에 남습니다. config와 함께 백업하면 됩니다.
+
+4. 앱 연결
+공용 APK의 '내 서재'에서 본인의 HTTPS Calibre-Web 주소와 계정을 입력합니다.
+Calibre-Web 주소가 /calibre/ 같은 서브경로를 포함하면 앱에도 그 전체 주소를 입력합니다.
+웹에서는 기존 책의 읽기 버튼을 누르면 BookNest 웹 리더로 연결됩니다.
+같은 계정으로 두 기기에서 읽으면 읽는 위치와 최근 읽은 책 목록을 공유합니다.
+설치 전 웹 리더의 브라우저 로컬 위치는 자동 이전하지 않습니다.
+
+5. 문제 확인
+- 502: 컨테이너가 시작됐는지, 초기화가 끝났는지, 프록시 대상 포트가 맞는지 확인합니다.
+- 404 bootstrap: BookNest 확장 설치 로그와 파일/마운트 경로를 확인합니다.
+- 401: 세션 만료 또는 로그인 실패입니다. 앱에서 다시 로그인합니다.
+- 403: 계정의 뷰어 권한과 프록시/WAF 차단을 확인합니다. 앱은 401/403 이후 자동 반복 요청을 중단합니다.
+- 라이브러리 오류: Calibre 라이브러리 경로, metadata.db, 파일 권한과 서버 로그를 확인합니다.
+계정 비밀번호·쿠키·csrf·실제 책 파일을 공개 제보에 첨부할 필요는 없습니다.
+
+6. 해제 및 업데이트
+확장을 업데이트할 때는 nas 폴더 내용을 덮어쓰고 컨테이너를 중지→시작합니다.
+확장을 제거하려면 추가한 BookNest 시작 스크립트/볼륨 마운트를 제거하고 원래 이미지로 컨테이너를 재생성합니다.
+기존 config/books 볼륨은 그대로 둡니다. 책·계정·기록 DB를 삭제할 필요가 없습니다.
+
+7. Komga만 사용할 경우
+위 Calibre-Web 설치 과정은 필요 없습니다.
+앱의 '내 만화책방'에서 본인의 HTTPS Komga 주소와 Komga 계정으로 로그인합니다.
+분류와 도서 접근 권한은 Komga 서버에서 설정한 내용을 따릅니다.

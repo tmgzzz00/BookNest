@@ -1,0 +1,17 @@
+Third-party notices
+
+BookNest application and Calibre-Web extension: GPL-3.0-or-later (LICENSE).
+
+Bundled reader dependencies:
+- EPUB.js 0.3.93: BSD-2-Clause; vendor/EPUBJS-LICENSE
+- JSZip 3.10.1: MIT option; vendor/JSZIP-LICENSE
+- PDF.js 4.10.38: Apache-2.0; vendor/PDFJS-LICENSE
+- PDF.js CMaps and standard fonts: licenses in vendor/cmaps and vendor/standard_fonts
+- AndroidX WebKit 1.12.1 and its AndroidX dependencies: Apache-2.0
+  https://developer.android.com/jetpack/androidx/releases/webkit
+  https://www.apache.org/licenses/LICENSE-2.0
+- Gradle wrapper scripts/JAR: Apache-2.0; notices in wrapper scripts
+
+Vendor license files are included in APK assets, NAS assets and the source ZIP.
+Calibre-Web and Komga are separately installed third-party servers, not bundled applications.
+Official projects: https://github.com/janeczku/calibre-web and https://komga.org/

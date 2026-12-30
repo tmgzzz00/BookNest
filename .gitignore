@@ -1,0 +1,9 @@
+**/build/
+**/.gradle/
+node_modules/
+work/
+local.properties
+*.keystore
+*.jks
+*.p12
+*signing*.json

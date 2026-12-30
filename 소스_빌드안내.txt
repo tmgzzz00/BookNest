@@ -1,0 +1,57 @@
+BookNest public source build
+
+Source license: GPL-3.0-or-later. See LICENSE and android/app/src/main/assets/vendor/.
+
+Requirements:
+- JDK 17
+- Android SDK platform 35 / build-tools 35
+- Gradle 8.11.1 (wrapper included)
+- Internet access for Gradle dependencies on the first build
+
+Set ANDROID_HOME to your Android SDK or create android/local.properties with sdk.dir.
+
+Public debug build:
+  cd android
+  ./gradlew -PpublicBuild=true assembleDebug lintDebug
+On Windows use gradlew.bat.
+
+Public release build:
+Generate and securely retain your own PKCS12 signing key with alias booknest-public.
+Set these environment variables before building:
+  BOOKNEST_PUBLIC_KEYSTORE = absolute path to your keystore
+  BOOKNEST_PUBLIC_STORE_PASSWORD = your keystore password
+  BOOKNEST_PUBLIC_KEY_PASSWORD = your key password
+Then run:
+  ./gradlew -PpublicBuild=true assembleRelease lintRelease
+
+The public application ID is org.booknest.reader.community.
+Both BuildConfig default server fields are forced to empty strings in public builds.
+The published signing private key is intentionally not included.
+A build signed with your own key cannot update the published APK in place.
+
+Optional non-public development build defaults can be passed using Gradle properties
+calibreServer and komgaServer. They are not set in this public source bundle.
+
+Tests from the repository root:
+  npm install
+  npm test
+  npm run test:komga
+  npm run test:reader
+Browser tests use fictional servers and supplied original test fixtures.
+Native emulator-only runners are under android/app/src/androidTest.
+Public startup runner: -PpublicBuild=true -PpublicUiTest=true
+Komga runner: -PkomgaTest=true
+
+Python API tests:
+  pip install Flask Flask-WTF SQLAlchemy
+  python -m unittest discover -s tests -p "test_*.py"
+
+For Calibre-Web extension installation see Calibre-Web_설치안내.txt.
+For app usage see 게시판_소개글.txt.
+
+Bookshelf browser test: npm run test:shelf
+Owned-emulator shelf runner: -PshelfTest=true
+
+Appearance browser verification: npm run test:theme
+
+Appearance browser verification: npm run test:theme
